@@ -45,9 +45,21 @@ Hiermee mag de app, na jouw toestemming, je Drive lezen.
 3. Chrome-menu (⋮) → **Toevoegen aan startscherm** / **App installeren**.
 4. Voortaan open je de app vanaf je startscherm, schermvullend en zonder adresbalk.
 
+## Anderen laten meedoen (bv. medeleerlingen of je leraar)
+
+Iedereen logt in met zijn **eigen** Google-account en kiest zijn **eigen** map. Ieders lijsten staan in zijn eigen Google Drive; niemand ziet die van een ander.
+
+1. Voeg in Google Cloud Console bij **Google Auth Platform → Audience → Test users** het Gmail-adres van elke persoon toe (max. 100). Wie niet op die lijst staat, krijgt "access_denied".
+2. Stuur hen het adres van de app en de client-ID (die is niet geheim). Zet je de client-ID in `config.js`, dan hoeven ze niets in te vullen.
+3. Bij de eerste keer inloggen vraagt de app **"Waar staan je liedjes?"**. Je kiest een map uit *Mijn Drive*, uit *Gedeeld met mij*, of je plakt een maplink.
+
+Tip: deelt je leraar één map met partituren en backing tracks met alle leerlingen, dan kiest iedereen die gedeelde map en houdt toch zijn eigen lijsten bij.
+
+Op één gedeelde tablet: tandwiel → **Wissel van account**. Elk account heeft op dat toestel zijn eigen lijsten en bibliotheek.
+
 ## Handig om te weten
 
-- **Andere map?** Tandwiel → plak de link van een andere Drive-map.
+- **Andere map?** Tandwiel → **Andere map kiezen**. Je keuze wordt in je Google Drive bewaard, dus op je andere toestellen hoef je ze niet opnieuw te kiezen.
 - **Pagina-pedaal (bluetooth):** pijltjes/PageDown scrollen de partituur, spatie is afspelen/pauze.
 - **Nieuwe bestanden in Drive gezet?** Bibliotheek → *Drive opnieuw scannen*.
 - **Opnieuw inloggen gevraagd?** Google geeft telkens een toegang van één uur. Daarna vraagt de app soms opnieuw "Inloggen". Dat is één tik.

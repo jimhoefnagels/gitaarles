@@ -1,6 +1,6 @@
 // Bewaart de app zelf op het toestel, zodat ze ook zonder internet opent.
 // Partituren en tracks worden apart bewaard (IndexedDB) door de app.
-const V = 'gitaarles-v1';
+const V = 'gitaarles-v2';
 const SHELL = ['./', 'index.html', 'config.js', 'manifest.webmanifest',
   'vendor/pdf.min.js', 'vendor/pdf.worker.min.js', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => {
