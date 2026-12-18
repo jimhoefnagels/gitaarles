@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Gitaarles oefenen</title>
+<meta name="theme-color" content="#3b2314">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="description" content="Oefen-app voor gitaarles op gsm of tablet: partituren (pdf of foto) en backing tracks (mp3) worden uit een Google Drive-map gelezen en samen getoond, met tempo trager zetten, A-B lus, automatisch scrollen en pagina-pedaal. Bijhouden welke nummers je nu leert en eigen playlists maken. Lijkt op een digitale muzieklessenaar of setlist-app.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fbfaf8,#120c08);--ink:light-dark(#1c120c,#f3ece6);--mute:light-dark(#6d5f55,#b3a69c);
+--wood:light-dark(#3b2314,#24140a);--onwood:#fff3e8;--acc:#ff6a13;--acc2:light-dark(#c94a00,#ff8a45);
+--card:light-dark(#fff,#1d140e);--line:light-dark(#e6ded6,#34261c);--stand:light-dark(#e4ddd5,#0b0705)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.btn{min-height:44px;padding:0 16px;border-radius:22px;background:var(--card);border:1px solid var(--line);font-weight:600;display:inline-flex;align-items:center;gap:8px;justify-content:center}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#1c0c00}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px}
+.ico{width:44px;height:44px;border-radius:50%;display:inline-grid;place-items:center;flex:none}
+.ico:hover,.btn:hover{filter:brightness(.96)}
+svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+input[type=text],input[type=search],select,textarea{font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:8px 12px;width:100%}
+textarea{min-height:96px;resize:vertical}
+
+header{background:var(--wood);color:var(--onwood);position:relative;overflow:hidden}
+header::after{content:"";position:absolute;inset:auto 0 0 0;height:58px;pointer-events:none;opacity:.35;
+background:repeating-linear-gradient(180deg,transparent 0 8px,#d9b48a 8px 9px)}
+.hin{max-width:1100px;margin:0 auto;padding:18px 16px 70px;display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.hin h1{font-size:clamp(32px,7vw,50px);line-height:1.05;margin:0;font-weight:800;flex:1 1 260px}
+.hin h1 small{display:block;font-size:16px;font-weight:400;opacity:.8;margin-top:8px}
+.hin .ico{color:var(--onwood);background:rgba(255,255,255,.08)}
+#conn{font-size:14px;font-weight:600;min-height:40px;padding:0 14px;border-radius:20px;background:rgba(255,255,255,.12);color:var(--onwood);align-self:center}#conn.need{background:var(--acc);color:#1c0c00}
+nav{max-width:1100px;margin:-52px auto 0;padding:0 16px;display:flex;gap:6px;position:relative;z-index:1;overflow-x:auto}
+nav button{min-height:46px;padding:0 18px;border-radius:14px 14px 0 0;color:var(--onwood);font-weight:600;white-space:nowrap;background:rgba(255,255,255,.08)}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+main{max-width:1100px;margin:0 auto;padding:18px 16px 60px}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.bar h2{margin:0;font-size:24px;flex:1 1 200px}
+.songs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:12px}
+.song{background:var(--card);border:1px solid var(--line);border-radius:16px;display:flex;align-items:center;gap:4px;padding:6px 6px 6px 0}
+.song .open{flex:1;text-align:start;padding:10px 4px 10px 16px;min-height:60px}
+.song b{display:block;font-size:17px;line-height:1.25}
+.song span{font-size:13px;color:var(--mute)}
+.song .num{font-weight:800;color:var(--acc2);font-size:20px;width:34px;text-align:center;flex:none;padding-left:10px}
+.song .ico.on{color:var(--acc2)}
+.empty{border:2px dashed var(--line);border-radius:16px;padding:28px 20px;text-align:center;color:var(--mute)}
+.empty b{display:block;color:var(--ink);font-size:18px;margin-bottom:6px}
+.lists{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:12px}
+.list{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;text-align:start;min-height:96px;display:flex;flex-direction:column;justify-content:space-between}
+.list b{font-size:19px}.list span{color:var(--mute);font-size:14px}
+.list.lead{background:var(--acc);border-color:var(--acc);color:#1c0c00}.list.lead span{color:#3a1a00}
+.artist{font-size:13px;font-weight:600;color:var(--mute);margin:22px 0 8px;text-transform:none;border-bottom:1px solid var(--line);padding-bottom:4px}
+.msg{padding:12px 16px;border-radius:12px;background:light-dark(#fff1e6,#2b1a0e);border:1px solid light-dark(#ffd2b0,#4a2c16);margin-bottom:14px;font-size:15px}
+.msg.err{background:light-dark(#fdecec,#2b1010);border-color:light-dark(#f2b8b8,#5a2020)}
+.prog{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:8px}.prog i{display:block;height:100%;background:var(--acc);width:0}
+.muted{color:var(--mute);font-size:14px}
+
+/* player */
+#player{position:fixed;inset:0;background:var(--stand);display:none;flex-direction:column;z-index:20}
+#player.on{display:flex}
+.ptop{display:flex;align-items:center;gap:6px;padding:6px 8px;padding-top:max(6px,env(safe-area-inset-top));background:var(--wood);color:var(--onwood)}
+.ptop .t{flex:1;line-height:1.2;overflow:hidden}
+.ptop .t b{display:block;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ptop .t span{font-size:13px;opacity:.75;white-space:nowrap}
+.ptop .ico{color:var(--onwood)}
+#score{flex:1;overflow:auto;padding:10px;-webkit-overflow-scrolling:touch;position:relative}
+#pages{margin:0 auto;display:flex;flex-direction:column;align-items:center;gap:10px}
+#pages canvas,#pages img{background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.25);display:block;max-width:none}
+#scoremsg{max-width:520px;margin:40px auto;text-align:center;color:var(--mute)}
+#notes{max-width:720px;margin:0 auto 10px;background:var(--card);border-radius:12px;padding:10px 14px;font-size:15px;white-space:pre-wrap;border-inline-start:4px solid var(--acc)}
+.pbot{background:var(--card);border-top:1px solid var(--line);padding:8px 10px;padding-bottom:max(8px,env(safe-area-inset-bottom))}
+.row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.row+.row{margin-top:6px}
+#play{width:56px;height:56px;background:var(--acc);color:#1c0c00}
+#play svg{width:26px;height:26px}
+#seek{flex:1 1 140px;accent-color:var(--acc);height:44px}
+#time{font-variant-numeric:tabular-nums;font-size:14px;color:var(--mute);min-width:92px;text-align:end}
+.chip{min-height:38px;padding:0 12px;border-radius:19px;border:1px solid var(--line);font-size:14px;font-weight:600}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip:disabled{opacity:.4}
+.grp{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.sep{width:1px;height:28px;background:var(--line);margin:0 4px}
+#track{width:auto;max-width:220px;min-height:38px;padding:4px 8px;font-size:14px}
+#asp{width:90px;accent-color:var(--acc)}
+#tstat{font-size:13px;color:var(--mute)}
+
+dialog{border:0;border-radius:18px;padding:0;width:min(560px,94vw);max-height:88vh;background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.4)}
+dialog::backdrop{background:rgba(20,10,5,.55)}
+.dh{display:flex;align-items:center;gap:8px;padding:12px 12px 12px 20px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:1}
+.dh h3{margin:0;flex:1;font-size:20px}
+.db{padding:16px 20px;overflow:auto}
+.db label{display:block;font-weight:600;font-size:14px;margin:12px 0 6px}
+.pick{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.pick button,.pick label.f{display:flex;gap:10px;align-items:center;text-align:start;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);min-height:52px;font-weight:400;margin:0}
+.pick button b{display:block}.pick span{font-size:13px;color:var(--mute)}
+.pick input[type=checkbox]{width:22px;height:22px;accent-color:var(--acc);flex:none}
+.df{display:flex;gap:8px;justify-content:flex-end;padding:12px 20px 18px;flex-wrap:wrap}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+@media (max-width:600px){.sep{display:none}#time{min-width:0;font-size:13px}.chip{min-height:36px;padding:0 9px;font-size:13px}#seek{flex-basis:100px}.pbot .ico{width:40px;height:40px}#play{width:52px;height:52px}}
+</style>
+</head>
+<body>
+<header><div class="hin">
+  <h1 id="htitle">Gitaarles<small id="hsub">Partituren en backing tracks uit je Google Drive</small></h1>
+  <button id="conn">Laden…</button>
+  <button class="ico" id="setbtn" aria-label="Instellingen"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+</div></header>
+<nav role="tablist">
+  <button role="tab" data-v="leren" aria-selected="true">Nu aan het leren</button>
+  <button role="tab" data-v="lists" aria-selected="false">Playlists</button>
+  <button role="tab" data-v="lib" aria-selected="false">Bibliotheek</button>
+</nav>
+<main id="main"><p class="muted">Laden…</p></main>
+
+<section id="player" aria-label="Speler">
+  <div class="ptop">
+    <button class="ico" id="pclose" aria-label="Terug"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <div class="t"><b id="ptitle"></b><span id="psub"></span></div>
+    <button class="ico" id="pprev" aria-label="Vorig nummer"><svg viewBox="0 0 24 24"><path d="M19 20L9 12l10-8zM5 19V5"/></svg></button>
+    <button class="ico" id="pnext" aria-label="Volgend nummer"><svg viewBox="0 0 24 24"><path d="M5 4l10 8-10 8zM19 5v14"/></svg></button>
+    <button class="ico" id="pfull" aria-label="Volledig scherm"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    <button class="ico" id="pedit" aria-label="Nummer bewerken"><svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>
+  </div>
+  <div id="score"><div id="notes" hidden></div><div id="pages"></div><div id="scoremsg"></div></div>
+  <div class="pbot">
+    <div class="row">
+      <button class="ico" id="back5" aria-label="5 seconden terug"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></svg></button>
+      <button class="ico" id="play" aria-label="Afspelen"><svg viewBox="0 0 24 24" id="playico"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg></button>
+      <button class="ico" id="fwd5" aria-label="5 seconden vooruit"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/></svg></button>
+      <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Positie">
+      <span id="time">0:00 / 0:00</span>
+    </div>
+    <div class="row">
+      <div class="grp" id="speeds" aria-label="Tempo"></div>
+      <span class="sep"></span>
+      <div class="grp">
+        <button class="chip" id="la">A</button><button class="chip" id="lb">B</button><button class="chip" id="lx" disabled>Lus uit</button>
+      </div>
+      <span class="sep"></span>
+      <select id="track" aria-label="Backing track"></select>
+      <span class="sep"></span>
+      <div class="grp"><button class="chip" id="auto">Auto-scroll</button><input type="range" id="asp" min="5" max="120" value="30" aria-label="Scrollsnelheid"></div>
+      <div class="grp"><button class="chip" id="zo" aria-label="Kleiner">−</button><button class="chip" id="zi" aria-label="Groter">+</button></div>
+      <span id="tstat"></span>
+    </div>
+  </div>
+  <audio id="audio" preload="auto"></audio>
+</section>
+
+<dialog id="dlg"></dialog>
+
+<script src="config.js"></script>
+<script src="vendor/pdf.min.js"></script>
+<script src="https://accounts.google.com/gsi/client" async></script>
+<script>
+if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc="vendor/pdf.worker.min.js";
+{
+const SRV='Google Drive', DEF_ROOT='1yxPk1hqxyYW35gQTllnn9AOKm0pekHWG', LEREN='leren';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ls={get(k,d){try{const v=localStorage.getItem('gl_'+k);return v?JSON.parse(v):d}catch{return d}},set(k,v){try{localStorage.setItem('gl_'+k,JSON.stringify(v))}catch{}}};
+const IC={
+ plus:'<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+ check:'<svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>',
+ x:'<svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>',
+ more:'<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="19" cy="12" r="1.5" fill="currentColor"/></svg>',
+ up:'<svg viewBox="0 0 24 24"><path d="M18 15l-6-6-6 6"/></svg>',
+ down:'<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>',
+ play:'<path d="M7 4l13 8-13 8z" fill="currentColor"/>',
+ pause:'<path d="M7 4h4v16H7zM14 4h4v16h-4z" fill="currentColor"/>'
+};
+
+const S={view:'leren',list:null,q:'',
+  songs:ls.get('songs',{}), lists:ls.get('lists',{}),
+  lib:ls.get('lib',null), root:ls.get('root',DEF_ROOT),
+  scanning:false, scanErr:null, scanN:0};
+
+/* ---------- Google-login ---------- */
+const CFG=window.GITAAR_CONFIG||{};
+const SCOPES='https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.appdata';
+const API='https://www.googleapis.com/drive/v3/files', UP='https://www.googleapis.com/upload/drive/v3/files';
+let clientId=ls.get('cid','')||CFG.clientId||'';
+let tok=ls.get('tok',null), tokenClient=null, pending=null, authState='init';
+const hasToken=()=>tok&&tok.exp>Date.now()+60000;
+function gisReady(){return new Promise((res,rej)=>{let n=0;const c=()=>window.google?.accounts?.oauth2?res():(++n>150?rej(new Error('Google-login kon niet laden. Ben je online?')):setTimeout(c,100));c()})}
+async function initAuth(){
+  if(!clientId){authState='noclient';return}
+  try{await gisReady()}catch(e){authState='offline';return}
+  tokenClient=google.accounts.oauth2.initTokenClient({client_id:clientId,scope:SCOPES,
+    callback:r=>{const p=pending;pending=null;if(r.error){p&&p.rej(Object.assign(new Error(r.error_description||r.error),{auth:true}));return}
+      tok={t:r.access_token,exp:Date.now()+(+r.expires_in||3600)*1000};ls.set('tok',tok);authState='ok';p&&p.res(tok.t)},
+    error_callback:e=>{const p=pending;pending=null;p&&p.rej(Object.assign(new Error(e.message||e.type||'Inloggen geannuleerd'),{auth:true}))}});
+  authState=hasToken()||ls.get('was',false)?'ok':'login';
+}
+function login(prompt){
+  if(!tokenClient)return Promise.reject(Object.assign(new Error('Google-login is niet ingesteld'),{auth:true}));
+  return new Promise((res,rej)=>{pending={res,rej};tokenClient.requestAccessToken({prompt})});
+}
+async function token(){
+  if(hasToken())return tok.t;
+  try{return await login('')}catch(e){authState='login';setConn();render();throw e}
+}
+async function gfetch(url,opt={},retry=true){
+  const t=await token();
+  let r;try{r=await fetch(url,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+t}})}catch(e){throw Object.assign(new Error('Geen verbinding met Google Drive. Ben je online?'),{net:true})}
+  if(r.status===401&&retry){tok=null;ls.set('tok',null);return gfetch(url,opt,false)}
+  if(!r.ok){let m='';try{m=(await r.json()).error?.message||''}catch{}throw Object.assign(new Error(m||('Fout '+r.status)),{status:r.status})}
+  return r;
+}
+async function doLogin(){
+  try{await login(ls.get('was',false)?'':'consent');ls.set('was',true);authState='ok';setConn();render();
+    await loadState();if(!S.lib)scan();}
+  catch(e){flash('Inloggen lukte niet: '+e.message)}
+}
+function setConn(){const b=$('conn');
+  b.textContent=authState==='ok'?(S.scanning?'Drive scannen…':'Google Drive ✓'):authState==='noclient'?'Instellen':authState==='offline'?'Offline':'Inloggen';
+  b.classList.toggle('need',authState!=='ok')}
+
+/* ---------- opslag: lijsten in je eigen Google Drive (verborgen app-map) + dit toestel ---------- */
+let stId=ls.get('stid',null), saveT=null, saving=false;
+function persist(){ls.set('songs',S.songs);ls.set('lists',S.lists)}
+function changed(){persist();ls.set('dirty',true);clearTimeout(saveT);saveT=setTimeout(saveState,1500)}
+function saveSong(s){S.songs[s.id]=s;songsVer++;changed()}
+function saveList(l){S.lists[l.id]=l;changed()}
+function delList(id){delete S.lists[id];changed()}
+async function findState(){
+  if(stId)return stId;
+  const r=await gfetch(API+'?spaces=appDataFolder&fields=files(id)&q='+encodeURIComponent("name = 'gitaarles.json'"));
+  const f=(await r.json()).files||[];stId=f[0]?.id||null;ls.set('stid',stId);return stId;
+}
+async function loadState(){
+  if(authState!=='ok')return;
+  try{
+    if(ls.get('dirty',false))return saveState();
+    const id=await findState();if(!id)return;
+    const r=await gfetch(API+'/'+id+'?alt=media');const d=await r.json();
+    if(ls.get('dirty',false))return;
+    S.songs=d.songs||{};S.lists=d.lists||{};songsVer++;persist();render();refreshPlayerMeta();
+  }catch(e){if(e.status===404){stId=null;ls.set('stid',null)}console.warn(e)}
+}
+async function saveState(){
+  if(authState!=='ok'||saving){if(saving){clearTimeout(saveT);saveT=setTimeout(saveState,1500)}return}
+  saving=true;
+  const body=JSON.stringify({v:1,at:Date.now(),songs:S.songs,lists:S.lists});
+  try{
+    let id=await findState();
+    if(id){await gfetch(UP+'/'+id+'?uploadType=media',{method:'PATCH',headers:{'Content-Type':'application/json'},body})}
+    else{const b='gl'+Date.now();
+      const r=await gfetch(UP+'?uploadType=multipart&fields=id',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},
+        body:`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({name:'gitaarles.json',parents:['appDataFolder']})}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${b}--`});
+      stId=(await r.json()).id;ls.set('stid',stId)}
+    ls.set('dirty',false);
+  }catch(e){if(e.status===404){stId=null;ls.set('stid',null)}console.warn('opslaan',e)}
+  saving=false;
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')loadState();else if(ls.get('dirty',false)){clearTimeout(saveT);saveState()}});
+
+/* ---------- Google Drive: bestanden ---------- */
+function errText(e){
+  if(!e)return '';
+  if(e.net)return e.message;
+  if(e.auth||e.status===401)return 'Je moet (opnieuw) inloggen bij Google.';
+  if(e.status===403)return 'Google weigert de toegang: '+e.message+' (staat de Drive API aan in je Google Cloud-project?)';
+  if(e.status===404)return 'Niet gevonden in Google Drive. Klopt de maplink in Instellingen?';
+  if(e.status===429)return 'Google Drive vraagt even te wachten. Probeer zo opnieuw.';
+  return e.message||String(e);
+}
+const KEEP="(mimeType = 'application/pdf' or mimeType contains 'audio/' or mimeType contains 'image/' or mimeType = 'application/vnd.google-apps.folder')";
+async function children(parents){
+  const q='('+parents.map(p=>`'${p}' in parents`).join(' or ')+') and trashed = false and '+KEEP;
+  const out=[];let pt='';
+  do{const r=await gfetch(API+'?pageSize=1000&supportsAllDrives=true&includeItemsFromAllDrives=true&fields='+encodeURIComponent('nextPageToken,files(id,name,mimeType,parents,size)')+'&q='+encodeURIComponent(q)+(pt?'&pageToken='+encodeURIComponent(pt):''));
+    const d=await r.json();out.push(...(d.files||[]));pt=d.nextPageToken}while(pt);
+  return out;
+}
+async function scan(){
+  if(authState!=='ok'||S.scanning)return;
+  S.scanning=true;S.scanErr=null;S.scanN=0;setConn();render();
+  const files=[];
+  try{
+    let todo=[S.root];const seen=new Set(todo);
+    while(todo.length){
+      const chunks=[];for(let i=0;i<todo.length;i+=20)chunks.push(todo.slice(i,i+20));todo=[];
+      for(let i=0;i<chunks.length;i+=4){
+        const res=await Promise.all(chunks.slice(i,i+4).map(children));
+        for(const f of res.flat()){
+          files.push({id:f.id,t:f.name,m:f.mimeType,p:(f.parents||[])[0],s:+f.size||0});
+          if(f.mimeType==='application/vnd.google-apps.folder'&&!seen.has(f.id)){seen.add(f.id);todo.push(f.id)}
+        }
+        S.scanN=files.length;render();
+      }
+    }
+    const u=new Set();S.lib={at:Date.now(),root:S.root,files:files.filter(f=>!u.has(f.id)&&u.add(f.id))};
+    ls.set('lib',S.lib);
+  }catch(e){S.scanErr=e}
+  S.scanning=false;setConn();render();
+}
+/* bestanden ophalen + bewaren op dit toestel (IndexedDB) */
+let idb=null;
+function openIdb(){if(idb)return idb;idb=new Promise(res=>{try{const r=indexedDB.open('gitaarles',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch{res(null)}});return idb}
+async function idbGet(k){const d=await openIdb();if(!d)return null;return new Promise(r=>{try{const t=d.transaction('f').objectStore('f').get(k);t.onsuccess=()=>r(t.result||null);t.onerror=()=>r(null)}catch{r(null)}})}
+async function idbPut(k,v){const d=await openIdb();if(!d)return;try{d.transaction('f','readwrite').objectStore('f').put(v,k)}catch{}}
+const inflight={};
+function getBlob(f,onProg){
+  return inflight[f.id]||(inflight[f.id]=(async()=>{
+    const c=await idbGet(f.id);if(c instanceof Blob&&c.size)return c;
+    const r=await gfetch(API+'/'+f.id+'?alt=media&supportsAllDrives=true');
+    let blob;
+    if(onProg&&r.body&&f.s){const rd=r.body.getReader(),parts=[];let n=0;for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;onProg(n/f.s)}blob=new Blob(parts,{type:f.m||''})}
+    else blob=new Blob([await r.blob()],{type:f.m||''});
+    idbPut(f.id,blob);return blob;
+  })().finally(()=>{setTimeout(()=>delete inflight[f.id],0)}));
+}
+
+/* ---------- bibliotheek: bestanden groeperen tot nummers ---------- */
+const STOP=new Set('the de het een and en of in van to a an op met mp3 pdf m4a chords chord akkoorden solo trager slow sneller karaoke version versie remaster remastered live youtube hq orig original anytuned style traditional video tab tabs lead melodie'.split(' '));
+const isScore=m=>m==='application/pdf'||/^image\//.test(m), isAudio=m=>/^audio\//.test(m);
+function baseName(t){return t.replace(/(\.(pdf|mp3|m4a|wav|ogg|aac|flac|png|jpe?g|webp|gif|heic))+$/i,'')}
+function toks(t,artistW){
+  let s=baseName(t).toLowerCase().replace(/anytuned.*$/,'').replace(/\(.*?\)|\[.*?\]/g,' ').replace(/^\s*\d+[\s._-]+/,'');
+  return [...new Set(s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/'/g,'').split(/[^a-z0-9]+/).filter(w=>w.length>1&&!STOP.has(w)&&!/^\d+$/.test(w)&&!artistW.has(w)))]
+}
+function cleanTitle(t,artist,score){
+  let s=baseName(t).replace(/_/g,' ').replace(/\s*-\s*anytuned.*$/i,'').replace(/^\s*\d+[\s._-]+/,'').replace(/^\s*\(.*?\)\s*-?\s*/,'').replace(/\s*-\s*youtube$/i,'');
+  const aw=new Set((artist||'').toLowerCase().split(/[^a-z0-9]+/).filter(w=>w.length>2&&!STOP.has(w)));
+  const parts=s.split(/\s+[-–]\s+|(?<=\S)-(?=\S)/);
+  if(parts.length>1){const left=parts[0].toLowerCase().split(/[^a-z0-9]+/);if(!artist||left.some(w=>aw.has(w)))s=parts.slice(1).join(' - ')}
+  s=s.replace(/\s*\((\d|chords?|akkoorden|solo|trager)\)\s*$/i,'').replace(/\s+(chords?|akkoorden)\s*$/i,'');
+  if(score)s=s.replace(/\s+\d$/,'');
+  s=s.replace(/\s{2,}/g,' ').trim();
+  return s?s[0].toUpperCase()+s.slice(1):baseName(t);
+}
+function hash(s){let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return (h>>>0).toString(36)}
+let libCache=null,libKey='',songsVer=0;
+function library(){
+  if(!S.lib)return [];
+  if(libKey===S.lib.at+':'+songsVer)return libCache;
+  const folders={},byP={};
+  for(const f of S.lib.files){if(f.m==='application/vnd.google-apps.folder')folders[f.id]=f.t;else if(isScore(f.m)||isAudio(f.m))(byP[f.p]||(byP[f.p]=[])).push(f)}
+  const out=[];
+  for(const [p,fs] of Object.entries(byP)){
+    let artist=(folders[p]||'').trim();
+    if(p===S.lib.root||artist.length<=3||/^(_|zzz)/i.test(artist))artist='';
+    const aw=new Set(artist.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').split(/[^a-z0-9]+/).filter(Boolean));
+    const cl=[];
+    fs.sort((a,b)=>(isScore(b.m)-isScore(a.m))||a.t.localeCompare(b.t));
+    for(const f of fs){
+      const tk=toks(f.t,aw);let best=null,bs=0;
+      for(const c of cl){const inter=tk.filter(w=>c.tk.has(w)).length;const sc=inter/Math.max(1,Math.min(tk.length,c.tk.size));if(inter&&sc>bs){bs=sc;best=c}}
+      if(best&&bs>=.6){best.files.push(f);if(isScore(f.m)&&!best.scored){tk.forEach(w=>best.tk.add(w))}}
+      else cl.push({tk:new Set(tk),files:[f],scored:isScore(f.m)});
+    }
+    for(const c of cl){
+      const sc=c.files.filter(f=>isScore(f.m)).sort((a,b)=>a.t.localeCompare(b.t,'nl',{numeric:true}));
+      const au=c.files.filter(f=>isAudio(f.m)).sort((a,b)=>a.t.length-b.t.length);
+      const id='s'+hash(c.files.map(f=>f.id).sort()[0]);
+      const auto={id,title:cleanTitle((sc[0]||au[0]).t,artist,!!sc[0]),artist,folder:p,
+        scores:sc.map(f=>({id:f.id,t:f.t,m:f.m})),tracks:au.map(f=>({id:f.id,t:f.t,m:f.m}))};
+      out.push(S.songs[id]||auto);
+    }
+  }
+  for(const s of Object.values(S.songs))if(!out.some(o=>o.id===s.id))out.push(s);
+  out.sort((a,b)=>(a.artist||'~').localeCompare(b.artist||'~')||a.title.localeCompare(b.title));
+  libCache=out;libKey=S.lib.at+':'+songsVer;return out;
+}
+function song(id){return S.songs[id]||library().find(s=>s.id===id)||null}
+function ensureSaved(id){if(!S.songs[id]){const s=song(id);if(s)saveSong({...s,added:Date.now()})}}
+
+/* ---------- lijsten ---------- */
+function list(id){return S.lists[id]||(id===LEREN?{id:LEREN,name:'Nu aan het leren',songs:[]}:null)}
+function inList(lid,sid){return (list(lid)?.songs||[]).includes(sid)}
+function addTo(lid,sid){const l=list(lid);if(!l||l.songs.includes(sid))return;ensureSaved(sid);saveList({...l,songs:[...l.songs,sid],upd:Date.now()})}
+function removeFrom(lid,sid){const l=list(lid);if(!l)return;saveList({...l,songs:l.songs.filter(x=>x!==sid),upd:Date.now()});undo={lid,sid,songs:l.songs};flash('Verwijderd uit "'+l.name+'"',true)}
+function move(lid,i,d){const l=list(lid);const a=[...l.songs];const j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];saveList({...l,songs:a})}
+let undo=null;
+
+/* ---------- weergave ---------- */
+function flash(t,withUndo){
+  let el=$('toast');if(!el){el=document.createElement('div');el.id='toast';el.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:24px;z-index:50;display:flex;gap:12px;align-items:center;max-width:92vw;font-size:15px';document.body.append(el)}
+  el.innerHTML=esc(t)+(withUndo?' <button class="btn sm" id="undo" style="background:var(--acc);color:#1c0c00;border:0">Ongedaan maken</button>':'');
+  el.hidden=false;clearTimeout(el._t);el._t=setTimeout(()=>el.hidden=true,4500);
+  const u=$('undo');if(u)u.onclick=()=>{if(undo){const l=list(undo.lid);saveList({...l,songs:undo.songs});undo=null}el.hidden=true};
+}
+function meta(s){const a=[];if(s.artist)a.push(s.artist);a.push(s.scores?.length?(s.scores.length+(s.scores.length>1?' partituren':' partituur')):'geen partituur');a.push(s.tracks?.length?(s.tracks.length+(s.tracks.length>1?' tracks':' track')):'geen track');return a.join(' · ')}
+function songRow(s,opt={}){
+  const on=inList(LEREN,s.id);
+  return `<div class="song" data-sid="${esc(s.id)}">${opt.n?`<span class="num">${opt.n}</span>`:''}
+   <button class="open" data-act="open" data-i="${opt.i??''}"><b>${esc(s.title)}</b><span>${esc(meta(s))}</span></button>
+   ${opt.order?`<button class="ico" data-act="up" data-i="${opt.i}" aria-label="Omhoog">${IC.up}</button><button class="ico" data-act="down" data-i="${opt.i}" aria-label="Omlaag">${IC.down}</button>`:''}
+   ${opt.remove?`<button class="ico" data-act="rm" aria-label="Verwijderen uit lijst">${IC.x}</button>`:`<button class="ico ${on?'on':''}" data-act="learn" aria-label="${on?'Staat op Nu aan het leren':'Toevoegen aan Nu aan het leren'}" title="Nu aan het leren">${on?IC.check:IC.plus}</button>`}
+   <button class="ico" data-act="menu" aria-label="Meer">${IC.more}</button></div>`;
+}
+function driveMsg(){
+  if(authState==='noclient')return `<div class="msg">Nog één keer instellen: plak je Google client-ID in de instellingen (zie de handleiding). <button class="btn sm" data-act="settings">Instellingen</button></div>`;
+  if(authState==='login')return `<div class="msg">Log in met het Google-account waar je muziekmap op staat. <button class="btn sm pri" data-act="login">Inloggen met Google</button></div>`;
+  if(authState==='offline'&&!S.lib)return `<div class="msg err">Geen internet: Google kon niet laden. Nummers die je al eens opende, werken offline wel.</div>`;
+  if(S.scanErr)return `<div class="msg err">${esc(errText(S.scanErr))} <button class="btn sm" data-act="scan">Opnieuw</button></div>`;
+  if(S.scanning)return `<div class="msg">Je Drive-map wordt doorzocht… ${S.scanN} bestanden gevonden<div class="prog"><i style="width:${Math.min(95,S.scanN/4)}%"></i></div></div>`;
+  return '';
+}
+function render(){
+  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===(S.view==='list'?'lists':S.view)));
+  const m=$('main');const L=list(LEREN);
+  $('hsub').textContent=L.songs.length?`${L.songs.length} ${L.songs.length===1?'nummer':'nummers'} om te leren · ${Object.keys(S.lists).filter(k=>k!==LEREN).length} playlists`:'Partituren en backing tracks uit je Google Drive';
+  if(S.view==='leren'||S.view==='list'){
+    const l=S.view==='leren'?L:list(S.list);
+    if(!l){S.view='lists';return render()}
+    const isL=l.id===LEREN;
+    const rows=l.songs.map((id,i)=>{const s=song(id);return s?songRow(s,{n:i+1,i,remove:true,order:!isL||l.songs.length>1}):''}).join('');
+    m.innerHTML=driveMsg()+`<div class="bar">${!isL?`<button class="ico" data-act="tolists" aria-label="Terug naar playlists"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>`:''}<h2>${esc(l.name)}</h2>
+      ${l.songs.length?`<button class="btn" data-act="playall">Start bij nr. 1</button>`:''}
+      <button class="btn pri" data-act="addsongs">${IC.plus} Nummer toevoegen</button>
+      ${!isL?`<button class="ico" data-act="listmenu" aria-label="Playlist-opties">${IC.more}</button>`:''}</div>
+      ${rows?`<div class="songs">${rows}</div>`:`<div class="empty"><b>${isL?'Nog niets om te leren':'Deze playlist is leeg'}</b>${isL?'Na je les: tik op "Nummer toevoegen" en kies de nummers die je deze week oefent.':'Voeg nummers toe uit je bibliotheek.'}</div>`}
+      ${isL&&l.songs.length?`<p class="muted" style="margin-top:16px">Kan je een nummer? Tik op het kruisje om het van je lijst te halen. Het blijft in je bibliotheek en in je playlists.</p>`:''}`;
+  }else if(S.view==='lists'){
+    const ls_=Object.values(S.lists).filter(l=>l.id!==LEREN).sort((a,b)=>(a.created||0)-(b.created||0));
+    m.innerHTML=driveMsg()+`<div class="bar"><h2>Playlists</h2><button class="btn pri" data-act="newlist">${IC.plus} Nieuwe playlist</button></div>
+    <div class="lists"><button class="list lead" data-act="golist" data-l="${LEREN}"><b>Nu aan het leren</b><span>${L.songs.length} nummers</span></button>
+    ${ls_.map(l=>`<button class="list" data-act="golist" data-l="${esc(l.id)}"><b>${esc(l.name)}</b><span>${l.songs.length} ${l.songs.length===1?'nummer':'nummers'}</span></button>`).join('')}</div>
+    ${ls_.length?'':'<p class="muted" style="margin-top:14px">Maak bijvoorbeeld een playlist "Opwarmen", "Kampvuur" of "Kerst".</p>'}`;
+  }else{
+    const lib=library();const qq=S.q.trim().toLowerCase();
+    const hits=qq?lib.filter(s=>(s.title+' '+s.artist+' '+[...(s.scores||[]),...(s.tracks||[])].map(f=>f.t).join(' ')).toLowerCase().includes(qq)):lib;
+    let cur=null,html='';
+    for(const s of hits){const a=s.artist||'Overige';if(a!==cur){if(cur!==null)html+='</div>';html+=`<div class="artist">${esc(a)}</div><div class="songs">`;cur=a}html+=songRow(s)}
+    if(cur!==null)html+='</div>';
+    const when=S.lib?new Date(S.lib.at).toLocaleDateString('nl-BE',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
+    const fo=$('libq')===document.activeElement;
+    m.innerHTML=driveMsg()+`<div class="bar"><h2>Bibliotheek</h2><button class="btn" data-act="scan" ${S.scanning||authState!=='ok'?'disabled':''}>Drive opnieuw scannen</button></div>
+      <input type="search" id="libq" placeholder="Zoek op titel of artiest" value="${esc(S.q)}" aria-label="Zoeken">
+      <p class="muted">${lib.length} nummers${when?' · gescand '+esc(when):''}. Nummers worden automatisch samengesteld uit de pdf's en mp3's per artiestenmap; via ··· → Bewerken pas je dat aan.</p>
+      ${html||(S.lib?`<div class="empty"><b>Niets gevonden</b>Probeer een andere zoekterm.</div>`:'')}`;
+    if(fo){const i=$('libq');i.focus();i.setSelectionRange(i.value.length,i.value.length)}
+  }
+}
+
+/* ---------- dialogen ---------- */
+const dlg=$('dlg');
+function openDlg(title,body,foot){dlg.innerHTML=`<div class="dh"><h3>${esc(title)}</h3><button class="ico" data-close aria-label="Sluiten">${IC.x}</button></div><div class="db">${body}</div>${foot?`<div class="df">${foot}</div>`:''}`;dlg.querySelector('[data-close]').onclick=()=>dlg.close();if(!dlg.open)dlg.showModal()}
+dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
+function songMenu(sid){
+  const s=song(sid);if(!s)return;
+  const lists=[list(LEREN),...Object.values(S.lists).filter(l=>l.id!==LEREN)];
+  openDlg(s.title,`<p class="muted" style="margin-top:0">${esc(meta(s))}</p>
+   <div class="pick"><button data-a="open"><div><b>Openen</b><span>Partituur en backing track</span></div></button>
+   <button data-a="edit"><div><b>Bewerken</b><span>Titel, bestanden en notities van de les</span></div></button></div>
+   <label>Op deze lijsten</label><div class="pick">${lists.map(l=>`<label class="f"><input type="checkbox" data-l="${esc(l.id)}" ${inList(l.id,sid)?'checked':''}><div><b>${esc(l.name)}</b><span>${l.songs.length} nummers</span></div></label>`).join('')}
+   <button data-a="newlist"><div><b>+ Nieuwe playlist met dit nummer</b></div></button></div>`);
+  dlg.querySelectorAll('input[data-l]').forEach(c=>c.onchange=()=>{const l=c.dataset.l;if(c.checked)addTo(l,sid);else{const L=list(l);saveList({...L,songs:L.songs.filter(x=>x!==sid)})}render()});
+  dlg.querySelector('[data-a=open]').onclick=()=>{dlg.close();openPlayer([sid],0)};
+  dlg.querySelector('[data-a=edit]').onclick=()=>editSong(sid);
+  dlg.querySelector('[data-a=newlist]').onclick=()=>newList(sid);
+}
+function newList(withSid,rename){
+  const l=rename?list(rename):null;
+  openDlg(l?'Playlist hernoemen':'Nieuwe playlist',`<label for="lname">Naam</label><input type="text" id="lname" value="${esc(l?.name||'')}" placeholder="bv. Opwarmen" maxlength="60">`,`<button class="btn" data-close2>Annuleren</button><button class="btn pri" id="lok">${l?'Opslaan':'Maken'}</button>`);
+  const inp=$('lname');setTimeout(()=>inp.focus(),50);
+  dlg.querySelector('[data-close2]').onclick=()=>dlg.close();
+  const ok=()=>{const n=inp.value.trim();if(!n)return inp.focus();
+    if(l)saveList({...l,name:n});else{const id='l'+Date.now().toString(36);if(withSid)ensureSaved(withSid);saveList({id,name:n,songs:withSid?[withSid]:[],created:Date.now()});if(!withSid){S.view='list';S.list=id}}
+    dlg.close();render();if(withSid)flash('Toegevoegd aan "'+n+'"')};
+  $('lok').onclick=ok;inp.onkeydown=e=>{if(e.key==='Enter')ok()};
+}
+function listMenu(lid){
+  const l=list(lid);
+  openDlg(l.name,`<div class="pick"><button data-a="ren"><div><b>Hernoemen</b></div></button><button data-a="del"><div><b>Playlist verwijderen</b><span>De nummers blijven in je bibliotheek</span></div></button></div>`);
+  dlg.querySelector('[data-a=ren]').onclick=()=>newList(null,lid);
+  dlg.querySelector('[data-a=del]').onclick=()=>{openDlg('Verwijderen?',`<p>Playlist "${esc(l.name)}" verwijderen?</p>`,`<button class="btn" data-n>Nee</button><button class="btn pri" data-y>Verwijderen</button>`);dlg.querySelector('[data-n]').onclick=()=>dlg.close();dlg.querySelector('[data-y]').onclick=()=>{delList(lid);S.view='lists';dlg.close();render()}};
+}
+function addSongs(lid){
+  const l=list(lid);let qq='';
+  const draw=()=>{
+    const lib=library();const f=qq.trim().toLowerCase();
+    const hits=(f?lib.filter(s=>(s.title+' '+s.artist).toLowerCase().includes(f)):lib).slice(0,80);
+    $('pk').innerHTML=hits.map(s=>`<label class="f"><input type="checkbox" data-s="${esc(s.id)}" ${inList(lid,s.id)?'checked':''}><div><b>${esc(s.title)}</b><span>${esc(meta(s))}</span></div></label>`).join('')||`<p class="muted">${S.lib?'Geen nummers gevonden.':'De bibliotheek is nog niet ingelezen uit Drive.'}</p>`;
+    $('pk').querySelectorAll('input').forEach(c=>c.onchange=()=>{c.checked?addTo(lid,c.dataset.s):(()=>{const L=list(lid);saveList({...L,songs:L.songs.filter(x=>x!==c.dataset.s)})})();render()});
+  };
+  openDlg('Toevoegen aan "'+l.name+'"',`<input type="search" id="pq" placeholder="Zoek op titel of artiest" aria-label="Zoeken"><div class="pick" id="pk"></div>`,`<button class="btn pri" data-close2>Klaar</button>`);
+  dlg.querySelector('[data-close2]').onclick=()=>dlg.close();
+  $('pq').oninput=e=>{qq=e.target.value;draw()};draw();setTimeout(()=>$('pq').focus(),50);
+}
+function editSong(sid){
+  const s={...song(sid)};if(!s.id)return;
+  const files=(S.lib?.files||[]).filter(f=>f.p===s.folder&&(isScore(f.m)||isAudio(f.m)));
+  const have=new Set([...(s.scores||[]),...(s.tracks||[])].map(f=>f.id));
+  const extra=[...(s.scores||[]),...(s.tracks||[])].filter(f=>!files.some(x=>x.id===f.id)).map(f=>({id:f.id,t:f.t,m:f.m}));
+  const all=[...files,...extra].sort((a,b)=>(isScore(b.m)-isScore(a.m))||a.t.localeCompare(b.t,'nl',{numeric:true}));
+  const row=f=>`<label class="f"><input type="checkbox" data-f="${esc(f.id)}" ${have.has(f.id)?'checked':''}><div><b>${esc(f.t)}</b><span>${isScore(f.m)?'Partituur':'Backing track'}${f.s?' · '+(f.s/1048576).toFixed(1)+' MB':''}</span></div></label>`;
+  openDlg('Nummer bewerken',`<label for="et">Titel</label><input type="text" id="et" value="${esc(s.title)}">
+   <label for="ea">Artiest</label><input type="text" id="ea" value="${esc(s.artist||'')}">
+   <label for="en">Notities van de les</label><textarea id="en" placeholder="bv. Let op de overgang naar Am in het refrein">${esc(s.notes||'')}</textarea>
+   <label>Bestanden in dit nummer</label><div class="pick" id="ef">${all.map(row).join('')}</div>
+   <label for="es">Ander bestand uit je Drive-map toevoegen</label><input type="search" id="es" placeholder="Zoek bestandsnaam"><div class="pick" id="er"></div>`,
+   `<button class="btn" data-close2>Annuleren</button><button class="btn pri" id="eok">Opslaan</button>`);
+  dlg.querySelector('[data-close2]').onclick=()=>dlg.close();
+  const pool={};all.forEach(f=>pool[f.id]=f);
+  $('es').oninput=e=>{const v=e.target.value.trim().toLowerCase();if(v.length<2){$('er').innerHTML='';return}
+    const hits=(S.lib?.files||[]).filter(f=>(isScore(f.m)||isAudio(f.m))&&!pool[f.id]&&f.t.toLowerCase().includes(v)).slice(0,12);
+    $('er').innerHTML=hits.map(f=>`<button data-add="${esc(f.id)}"><div><b>${esc(f.t)}</b><span>${isScore(f.m)?'Partituur':'Backing track'} · tik om toe te voegen</span></div></button>`).join('')||'<p class="muted">Geen bestanden gevonden.</p>';
+    $('er').querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{const f=S.lib.files.find(x=>x.id===b.dataset.add);pool[f.id]=f;$('ef').insertAdjacentHTML('beforeend',row(f));$('ef').lastElementChild.querySelector('input').checked=true;b.remove()})};
+  $('eok').onclick=()=>{
+    const ids=[...$('ef').querySelectorAll('input:checked')].map(c=>c.dataset.f);
+    const fl=ids.map(id=>pool[id]).filter(Boolean).map(f=>({id:f.id,t:f.t,m:f.m}));
+    const keepOrder=(old,arr)=>arr.sort((a,b)=>{const ia=(old||[]).findIndex(x=>x.id===a.id),ib=(old||[]).findIndex(x=>x.id===b.id);return (ia<0?999:ia)-(ib<0?999:ib)||a.t.localeCompare(b.t,'nl',{numeric:true})});
+    saveSong({...s,title:$('et').value.trim()||s.title,artist:$('ea').value.trim(),notes:$('en').value.trim(),
+      scores:keepOrder(s.scores,fl.filter(f=>isScore(f.m))),tracks:keepOrder(s.tracks,fl.filter(f=>isAudio(f.m))),edited:Date.now()});
+    dlg.close();render();if(P.ids[P.i]===sid)loadSong(true);
+  };
+}
+function settings(){
+  openDlg('Instellingen',`<label for="sroot">Google Drive-map met je nummers</label><input type="text" id="sroot" value="${esc('https://drive.google.com/drive/folders/'+S.root)}">
+   <p class="muted">Plak de link van een map. Submappen (letters, artiesten) worden meegenomen.</p>
+   <label for="scid">Google client-ID</label><input type="text" id="scid" value="${esc(clientId)}" placeholder="1234…apps.googleusercontent.com" autocomplete="off" spellcheck="false">
+   <p class="muted">Eenmalig aan te maken in Google Cloud Console (zie handleiding).</p>
+   <label>Account</label><p class="muted" style="margin-top:0">${authState==='ok'?'Ingelogd bij Google. Je lijsten worden bewaard in een verborgen app-map in je eigen Google Drive, zodat gsm en tablet hetzelfde tonen.':'Niet ingelogd.'}
+   ${authState==='ok'?'<button class="btn sm" id="out">Uitloggen</button>':''}</p>
+   <label>Opgeslagen op dit toestel</label><p class="muted" style="margin-top:0">Bestanden die je eens geopend hebt, worden op dit toestel bewaard: daarna laden ze meteen, ook zonder internet. <button class="btn sm" id="clr">Bewaarde bestanden wissen</button></p>`,
+   `<button class="btn" data-close2>Sluiten</button><button class="btn pri" id="sok">Opslaan</button>`);
+  dlg.querySelector('[data-close2]').onclick=()=>dlg.close();
+  $('clr').onclick=async()=>{const d=await openIdb();try{d&&d.transaction('f','readwrite').objectStore('f').clear()}catch{}flash('Bewaarde bestanden gewist')};
+  if($('out'))$('out').onclick=()=>{try{tok&&google.accounts.oauth2.revoke(tok.t)}catch{}tok=null;ls.set('tok',null);ls.set('was',false);authState='login';setConn();dlg.close();render()};
+  $('sok').onclick=async()=>{
+    const cid=$('scid').value.trim();
+    if(cid!==clientId){clientId=cid;ls.set('cid',cid);tok=null;ls.set('tok',null);ls.set('was',false);await initAuth();setConn()}
+    const v=$('sroot').value.trim();const m=v.match(/folders\/([\w-]+)/)||v.match(/^([\w-]{15,})$/);
+    if(!m){flash('Dat lijkt geen maplink');return}
+    dlg.close();
+    if(m[1]!==S.root){S.root=m[1];ls.set('root',S.root);S.lib=null;ls.set('lib',null);S.view='lib';scan()}
+    render();
+  };
+}
+/* ---------- speler ---------- */
+const P={ids:[],i:0,docs:[],zoom:1,auto:false,A:null,B:null,rate:1,wake:null,token:0};
+const audio=$('audio');
+const SPEEDS=[.5,.6,.7,.8,.9,1];
+$('speeds').innerHTML=SPEEDS.map(r=>`<button class="chip" data-r="${r}">${Math.round(r*100)}%</button>`).join('');
+function fmt(t){if(!isFinite(t))return '0:00';t=Math.max(0,t);return Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')}
+function setRate(r){P.rate=r;audio.playbackRate=r;try{audio.preservesPitch=true;audio.webkitPreservesPitch=true}catch{}document.querySelectorAll('#speeds .chip').forEach(c=>c.classList.toggle('on',+c.dataset.r===r))}
+function openPlayer(ids,i){P.ids=ids;P.i=i;$('player').classList.add('on');document.body.style.overflow='hidden';lockWake();loadSong();snap()}
+function closePlayer(){audio.pause();$('player').classList.remove('on');document.body.style.overflow='';P.ids=[];try{P.wake&&P.wake.release()}catch{}P.wake=null;snap();render()}
+async function lockWake(){try{P.wake=await navigator.wakeLock.request('screen')}catch{}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&P.ids.length)lockWake()});
+function refreshPlayerMeta(){if(!P.ids.length)return;const s=song(P.ids[P.i]);if(!s)return;$('ptitle').textContent=s.title;
+  $('psub').textContent=[s.artist,P.ids.length>1?`${P.i+1} van ${P.ids.length}`:''].filter(Boolean).join(' · ');
+  const n=$('notes');n.hidden=!s.notes;n.textContent=s.notes||''}
+async function loadSong(keepAudio){
+  const tok=++P.token;const s=song(P.ids[P.i]);
+  if(!s){closePlayer();return}
+  refreshPlayerMeta();
+  $('pprev').disabled=P.i===0;$('pnext').disabled=P.i>=P.ids.length-1;
+  $('pprev').style.opacity=P.i===0?.35:1;$('pnext').style.opacity=P.i>=P.ids.length-1?.35:1;
+  $('score').scrollTop=0;$('pages').innerHTML='';P.docs=[];setAuto(false);
+  // tracks
+  const tr=s.tracks||[];
+  $('track').innerHTML=tr.length?tr.map((f,k)=>`<option value="${k}">${esc(trackLabel(f,s))}</option>`).join(''):'<option>Geen backing track</option>';
+  $('track').disabled=tr.length<2;$('track').hidden=!tr.length;
+  if(!keepAudio){audio.pause();clearLoop();if(audio.src){URL.revokeObjectURL(audio.src);audio.removeAttribute('src');audio.load()}updTime();if(tr.length)loadTrack(0,tok);else $('tstat').textContent='Geen backing track gekoppeld'}
+  // scores
+  const sc=s.scores||[];
+  if(!sc.length){$('scoremsg').innerHTML='Geen partituur gekoppeld aan dit nummer. Tik op het potloodje om er een te kiezen.';return}
+  $('scoremsg').textContent='Partituur laden…';
+  for(let k=0;k<sc.length;k++){
+    try{
+      if(sc.length>1)$('scoremsg').textContent=`Partituur laden… ${k+1} van ${sc.length}`;
+      const b=await getBlob(sc[k],x=>{if(tok===P.token)$('scoremsg').textContent='Partituur laden… '+Math.round(x*100)+'%'});if(tok!==P.token)return;
+      if(sc[k].m==='application/pdf'||b.type==='application/pdf'){
+        if(!window.pdfjsLib)throw new Error('De pdf-lezer kon niet laden.');
+        const doc=await pdfjsLib.getDocument({data:new Uint8Array(await b.arrayBuffer()),isEvalSupported:false}).promise;
+        if(tok!==P.token)return;P.docs.push({doc});
+      }else{P.docs.push({img:URL.createObjectURL(b)})}
+      await drawScore(tok);
+    }catch(e){if(tok!==P.token)return;$('pages').insertAdjacentHTML('beforeend',`<div class="msg err">${esc(sc[k].t)}: ${esc(errText(e))}</div>`)}
+  }
+  if(tok===P.token)$('scoremsg').textContent='';
+}
+function trackLabel(f,s){let t=baseName(f.t);const m=t.match(/anytuned\s*([\d,\.]+)x/i);if(m)return 'Trager ('+m[1].replace('.',',')+'×)';if(/trager|slow/i.test(t))return 'Trager';if(s.artist)t=t.replace(new RegExp('^'+s.artist.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\s*-\\s*','i'),'');return t.replace(/^\d+\s+/,'')}
+async function loadTrack(k,tok){
+  const s=song(P.ids[P.i]);const f=s.tracks[k];if(!f)return;
+  $('tstat').textContent='Track laden…';
+  try{const b=await getBlob(f,x=>{if(tok===P.token)$('tstat').textContent='Track laden… '+Math.round(x*100)+'%'});if(tok!==P.token)return;
+    if(audio.src)URL.revokeObjectURL(audio.src);audio.src=URL.createObjectURL(b);setRate(P.rate);$('tstat').textContent='';
+    if('mediaSession' in navigator)try{navigator.mediaSession.metadata=new MediaMetadata({title:s.title,artist:s.artist||''})}catch{}
+  }catch(e){if(tok===P.token)$('tstat').textContent=errText(e)}
+}
+let drawing=0;
+async function drawScore(tok){
+  const my=++drawing;const box=$('pages');const W=Math.max(200,($('score').clientWidth-20)*P.zoom);const dpr=Math.min(2,window.devicePixelRatio||1);
+  const frag=document.createDocumentFragment();
+  for(const d of P.docs){
+    if(d.img){const im=new Image();im.src=d.img;im.style.width=W+'px';im.alt='Partituur';frag.append(im);continue}
+    for(let p=1;p<=d.doc.numPages;p++){
+      const pg=await d.doc.getPage(p);if(my!==drawing||(tok&&tok!==P.token))return;
+      const v1=pg.getViewport({scale:1});const sc=W/v1.width;const vp=pg.getViewport({scale:sc*dpr});
+      const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;c.style.width=W+'px';c.style.height=(v1.height*sc)+'px';
+      frag.append(c);await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
+    }
+  }
+  if(my===drawing){box.innerHTML='';box.append(frag)}
+}
+let rz;new ResizeObserver(()=>{clearTimeout(rz);rz=setTimeout(()=>{if(P.ids.length&&P.docs.length)drawScore()},250)}).observe($('score'));
+function updTime(){const d=audio.duration||0;$('time').textContent=fmt(audio.currentTime)+' / '+fmt(d);if(!seeking)$('seek').value=d?Math.round(audio.currentTime/d*1000):0}
+let seeking=false;
+$('seek').oninput=()=>{seeking=true;const d=audio.duration;if(d)$('time').textContent=fmt($('seek').value/1000*d)+' / '+fmt(d)};
+$('seek').onchange=()=>{const d=audio.duration;if(d)audio.currentTime=$('seek').value/1000*d;seeking=false};
+audio.ontimeupdate=updTime;audio.onloadedmetadata=updTime;
+audio.onplay=audio.onpause=()=>{$('playico').innerHTML=audio.paused?IC.play:IC.pause;$('play').setAttribute('aria-label',audio.paused?'Afspelen':'Pauzeren')};
+function toggle(){if(!audio.src){flash('Geen backing track geladen');return}audio.paused?audio.play().catch(e=>flash('Afspelen lukt niet: '+e.message)):audio.pause()}
+$('play').onclick=toggle;
+$('back5').onclick=()=>{audio.currentTime=Math.max(P.A??0,audio.currentTime-5)};
+$('fwd5').onclick=()=>{audio.currentTime=Math.min(audio.duration||0,audio.currentTime+5)};
+$('speeds').onclick=e=>{const b=e.target.closest('[data-r]');if(b)setRate(+b.dataset.r)};
+function clearLoop(){P.A=P.B=null;updLoop()}
+function updLoop(){$('la').classList.toggle('on',P.A!=null);$('lb').classList.toggle('on',P.B!=null);$('la').textContent=P.A!=null?'A '+fmt(P.A):'A';$('lb').textContent=P.B!=null?'B '+fmt(P.B):'B';$('lx').disabled=P.A==null&&P.B==null}
+$('la').onclick=()=>{P.A=audio.currentTime;if(P.B!=null&&P.B<=P.A)P.B=null;updLoop()};
+$('lb').onclick=()=>{if(P.A==null)P.A=0;if(audio.currentTime>P.A){P.B=audio.currentTime;audio.currentTime=P.A}updLoop()};
+$('lx').onclick=clearLoop;
+$('track').onchange=()=>{const t=audio.currentTime,was=!audio.paused;audio.pause();loadTrack(+$('track').value,P.token).then(()=>{audio.addEventListener('loadedmetadata',()=>{audio.currentTime=Math.min(t,audio.duration||t);if(was)audio.play().catch(()=>{})},{once:true})})};
+function setAuto(on){P.auto=on;$('auto').classList.toggle('on',on)}
+$('auto').onclick=()=>setAuto(!P.auto);
+$('zi').onclick=()=>{P.zoom=Math.min(2.5,P.zoom+.15);drawScore()};
+$('zo').onclick=()=>{P.zoom=Math.max(.5,P.zoom-.15);drawScore()};
+let last=0,acc=0;
+(function loop(t){const dt=last?(t-last)/1000:0;last=t;
+  if(P.ids.length){
+    if(P.B!=null&&!audio.paused&&audio.currentTime>=P.B)audio.currentTime=P.A??0;
+    if(P.auto&&(!audio.paused||!audio.src)){acc+=$('asp').value*dt;const px=Math.floor(acc);if(px){$('score').scrollTop+=px;acc-=px}}
+  }
+  requestAnimationFrame(loop)})(0);
+audio.onended=()=>{if(P.A!=null){audio.currentTime=P.A;audio.play()}};
+function go(d){const j=P.i+d;if(j<0||j>=P.ids.length)return;P.i=j;loadSong();snap()}
+$('pprev').onclick=()=>go(-1);$('pnext').onclick=()=>go(1);$('pclose').onclick=closePlayer;
+$('pedit').onclick=()=>editSong(P.ids[P.i]);
+document.addEventListener('keydown',e=>{
+  if(!P.ids.length||dlg.open||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+  const sc=$('score'),h=sc.clientHeight*.8;
+  if(['PageDown','ArrowDown','ArrowRight'].includes(e.key)){sc.scrollBy({top:h,behavior:'smooth'});e.preventDefault()}
+  else if(['PageUp','ArrowUp','ArrowLeft'].includes(e.key)){sc.scrollBy({top:-h,behavior:'smooth'});e.preventDefault()}
+  else if(e.key===' '){toggle();e.preventDefault()}
+  else if(e.key==='Escape')closePlayer();
+});
+
+/* ---------- events ---------- */
+document.querySelector('nav').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;S.view=b.dataset.v;render();snap()};
+$('setbtn').onclick=settings;
+$('main').addEventListener('input',e=>{if(e.target.id==='libq'){S.q=e.target.value;render()}});
+$('main').addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+  const sid=b.closest('[data-sid]')?.dataset.sid;
+  const lid=S.view==='leren'?LEREN:S.list;
+  if(a==='open'){if(S.view==='lib')openPlayer([sid],0);else openPlayer(list(lid).songs,+b.dataset.i)}
+  else if(a==='playall')openPlayer(list(lid).songs,0);
+  else if(a==='learn'){if(inList(LEREN,sid))removeFrom(LEREN,sid);else{addTo(LEREN,sid);flash('Op "Nu aan het leren" gezet')}render()}
+  else if(a==='rm'){removeFrom(lid,sid);render()}
+  else if(a==='up'||a==='down'){move(lid,+b.dataset.i,a==='up'?-1:1);render()}
+  else if(a==='menu')songMenu(sid);
+  else if(a==='addsongs')addSongs(lid);
+  else if(a==='newlist')newList();
+  else if(a==='golist'){if(b.dataset.l===LEREN)S.view='leren';else{S.view='list';S.list=b.dataset.l}render();snap()}
+  else if(a==='tolists'){S.view='lists';render();snap()}
+  else if(a==='listmenu')listMenu(lid);
+  else if(a==='scan')scan();
+  else if(a==='login')doLogin();
+  else if(a==='settings')settings();
+});
+
+/* ---------- start ---------- */
+$('conn').onclick=()=>{if(authState==='noclient')settings();else if(authState!=='ok')doLogin();else S.view='lib',render()};
+$('pfull').onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}catch{}};
+function snap(){}
+async function start(){
+  setRate(1);updLoop();render();
+  await initAuth();setConn();render();
+  if(authState==='ok'){await loadState();if(!S.lib)scan()}
+}
+start();
+if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
